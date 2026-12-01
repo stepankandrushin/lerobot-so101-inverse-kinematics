@@ -2,7 +2,8 @@
 
 The library from C, without Python: read it before writing a C program, a firmware or a new board's HAL.
 Everything is in [`include/so101ik.h`](../include/so101ik.h): functions `so101_*` constants `SO101_*` `make` builds
-`build/libso101ik.a` link with `-lm` How the parts work inside: design.md. The ESP32 plan: esp32.md.
+`build/libso101ik.a` link with `-lm` How the parts work inside: design.md driver.md fast-runs.md The ESP32
+plan: esp32.md.
 
 ## The kinematics
 
@@ -25,8 +26,8 @@ each link's frame and mesh points.
 
 ## The arm
 
-Through the serial port of `src/hal_posix.c` It sets the port's own callbacks and leaves `stop` `log` and `tick`
-as they were, so zero the `so101_hal` first:
+Through the serial port of `src/hal_posix.c` It zeroes the `so101_hal` before it sets the port's own callbacks,
+so set `stop` `log` and `tick` after it:
 
 ```c
 so101_hal hal = {0};

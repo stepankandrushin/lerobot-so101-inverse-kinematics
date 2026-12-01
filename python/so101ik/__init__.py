@@ -209,9 +209,10 @@ class RobotKinematics:
     the signature's sake; target_frame_name must be gripper_frame_link, joint_names the five arm joints.
 
     inverse_kinematics stops when its steps are under 1e-9 rad (at most max_iters of them), and where it
-    did not get the position within 1 mm it takes, with fallback, the pose at the arm's pitch from the
-    library's closed-form solver. After each call, error is the tip's distance from the target (m) and
-    steps the Gauss-Newton steps taken."""
+    did not get the position within 1 mm it takes, with fallback, the library's closed-form pose if it ends
+    closer: at the target frame's pitch and the steps again from there when orientation_weight > 0, else at
+    the arm's pitch, or failing that the least-loaded pose. After each call, error is the tip's distance from
+    the target (m) and steps the Levenberg-Marquardt steps taken."""
 
     def __init__(self, urdf_path: str | None = None, target_frame_name: str = "gripper_frame_link",
                  joint_names: list[str] | None = None, fallback: bool = True):
@@ -423,8 +424,8 @@ class Arm:
 
     def grasp(self, rate: float = 40.0, past: float = 3.0, squeeze: float = 2.5, empty: float = 4.0,
               step: str = "grasp") -> float:
-        """Close the gripper at rate percent/s until the jaw has stood still for 0.25 s with its goal past
-        percent beyond it. Returns where it stopped, percent: under empty it holds nothing and stays there;
+        """Close the gripper at rate percent/s until the jaw has stood still for 0.3 s with its goal past
+        percent beyond it or at 0. Returns where it stopped, percent: under empty it holds nothing and stays there;
         else the goal goes squeeze past it, so it holds what it closed on."""
         self._calm()
         return self._arm.grasp(rate, past, squeeze, empty, step)

@@ -468,7 +468,8 @@ static int tick(so101_arm *a, ticks *k, double t) {
     return SO101_OK;
 }
 
-/* Sleep to the next tick's deadline, start + k tick, so a late wake-up does not push back the ones after it. */
+/* Sleep to the next tick's deadline, the last one + tick, so a late wake-up does not push back the ones after
+ * it; a tick that ends past its deadline starts the count again from now. */
 static void tick_wait(so101_arm *a, ticks *k) {
     k->next += a->tick_us;
     uint64_t now = a->hal.now_us(a->hal.ctx);
@@ -780,7 +781,8 @@ int so101_arm_move_by(so101_arm *a, const so101_real dxyz[3], so101_real speed) 
 
 /* ---- the gripper ----------------------------------------------------------------------------- */
 
-#define STILL 0.25             /* s the jaw stands ... */
+#define STILL 0.25             /* s the jaw stands (0.3 after a grasp's first 0.3 s: the positions kept for
+                                  * the stall rule are WINDOW old) ... */
 #define STILL_PCT 0.5          /* ... within this much (percent) for a grasp to count it stopped */
 
 int so101_arm_grasp(so101_arm *a, so101_real rate, so101_real past, so101_real squeeze, so101_real empty, so101_real *at) {

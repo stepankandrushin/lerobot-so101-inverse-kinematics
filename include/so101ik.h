@@ -124,7 +124,8 @@ enum { SO101_P_PAN = 1, SO101_P_LIFT = 2, SO101_P_ELBOW = 4, SO101_P_FLEX = 8, S
 unsigned so101_problems(const so101_model *m, const so101_pose *p, so101_real margin);
 const char *so101_problem_name(unsigned bit);
 
-/* 0 if no two parts that do not share a joint come within gap (m) of each other or of the table, by
+/* 0 if no two links two or more apart in the chain (but the wrist and the jaw, which turns inside its
+ * reach) come within gap (m) of each other, and no link from the upper arm on within gap of the table, by
  * the URDF's meshes (points about 4 mm apart); else which (so101_collision_name). */
 int so101_collides(const so101_model *m, const so101_real deg[SO101_NJ], so101_real gap);
 const char *so101_collision_name(int code);
@@ -143,7 +144,7 @@ int so101_ik_near(so101_model *m, const so101_real xyz[3], const so101_pose *pre
 
 /* A tip frame from the joints the arm has, as LeRobot's RobotKinematics.inverse_kinematics takes it:
  * URDF degrees pan to roll in q (changed in place), the target as a row-major 4x4, weights for its
- * position (m) and orientation (rad), at most iters Gauss-Newton steps inside the URDF's limits; it
+ * position (m) and orientation (rad), at most iters Levenberg-Marquardt steps inside the URDF's limits; it
  * stops when the step is under 1e-9 rad. Returns the steps taken; *err is the tip's distance from the
  * target position (m). With fallback set and a position that the steps did not reach within 1 mm,
  * the pose of fallback (so101_model_stock's, say) at the target's pitch when wo > 0, else at the arm's
@@ -171,7 +172,7 @@ void so101_fast_init(so101_fast *f);
 /* The joints along tip points xyz[0..n-1] (m, a few mm apart), each pose solved from the one before:
  * at pitch[i] degrees, starting on elbow branch +1 (branch >= 0) or -1, or with pitch NULL in the
  * least-loaded pose near the one before. Every pose allowed, the parts gap apart (every 5th point), no
- * joint more than 3 degrees from the pose before. A closed path (its last point its first) must come
+ * joint pan to wrist flex more than 3 degrees from the pose before. A closed path (its last point its first) must come
  * back to its first pose, which q[n-1] then is. SO101_OK, or the error with *at the point it failed at. */
 int so101_path_poses(so101_model *m, const so101_real (*xyz)[3], int n, const so101_real *pitch, so101_real roll,
                      so101_real grip, int branch, so101_real gap, so101_real (*q)[SO101_NJ], int *at);
@@ -186,7 +187,7 @@ int so101_path_sample(const so101_real (*q)[SO101_NJ], int n, int laps, const so
                       const so101_fast *f, so101_real (*out)[SO101_NJ], so101_real *at, int cap);
 /* The pitch along a closed path that makes its lap shortest: the best constant pitch, then a mean and three
  * harmonics of the place along the lap, one coefficient at a time in steps of 16 degrees down to 2. pitch[n]
- * gets it, q[n] its joints, *lap the time of a lap between two others; work: SO101_FASTEST_WORK(n) reals. */
+ * gets it, q[n] its joints, *lap the shortest of three laps timed in a row; work: SO101_FASTEST_WORK(n) reals. */
 #define SO101_FASTEST_WORK(n) (10 * (n) + 4)
 int so101_path_fastest(so101_model *m, const so101_real (*xyz)[3], int n, so101_real roll, so101_real grip,
                        const so101_fast *f, so101_real *pitch, so101_real (*q)[SO101_NJ], so101_real *lap, so101_real *work);
@@ -308,8 +309,8 @@ int so101_arm_move_by(so101_arm *a, const so101_real dxyz[3], so101_real speed);
  * within start_max degrees of the goals, neighbours within 3 of each other, no pose more than a degree outside
  * the ranges (each pan to wrist flex); nothing else is checked: the caller planned the chain. */
 int so101_arm_follow(so101_arm *a, const so101_real (*q)[SO101_NJ], int n, const so101_follow *o);
-/* Close the gripper at rate percent/s until the jaw has stood still for 0.25 s with its goal past percent
- * beyond it, or the goal is at 0; *at is where it stopped. Short of empty it holds nothing and the goal stays
+/* Close the gripper at rate percent/s until the jaw has stood still for 0.3 s with its goal past percent
+ * beyond it or at 0; *at is where it stopped. Short of empty it holds nothing and the goal stays
  * there; else the goal goes squeeze past it and holds 0.4 s. The overload rule leaves the gripper alone here
  * (its Torque_Limit caps what it presses with); the stall rule never takes the gripper. */
 int so101_arm_grasp(so101_arm *a, so101_real rate, so101_real past, so101_real squeeze, so101_real empty, so101_real *at);
@@ -319,8 +320,8 @@ int so101_arm_rise(so101_arm *a, so101_real z, so101_real speed);
 int so101_arm_unfold(so101_arm *a);            /* from the start pose to it with the wrist straight up */
 int so101_arm_home(so101_arm *a);              /* from anywhere to the start pose, torque off */
 
-/* src/hal_posix.c: a serial port at 1 Mbaud on macOS or Linux. stop, log and tick are left as they were:
- * zero the so101_hal first. */
+/* src/hal_posix.c: a serial port at 1 Mbaud on macOS or Linux. It zeroes the so101_hal first, stop, log and
+ * tick with it: set them after it. */
 int so101_hal_posix_open(so101_hal *hal, const char *port);
 void so101_hal_posix_close(so101_hal *hal);
 

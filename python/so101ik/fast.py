@@ -11,7 +11,7 @@ gripper's pitch as asked ("fast": the smooth pitch along the lap that makes it s
 least-loaded poses; degrees, one number or one for each point); the fastest timing with every joint under
 SETTINGS' vmax and amax; the run as joints every 10 ms, checked against the model. The driving
 (src/fast.c): goals at 100 Hz that lead each joint by how it lags, the servos at full torque and without
-their own ramp. agents/design.md, Fast runs, has the method; agents/measurements.md the numbers.
+their own ramp. agents/fast-runs.md has the method; agents/measurements.md the numbers.
 """
 
 import time
@@ -59,8 +59,8 @@ def joint_path(model, pts: np.ndarray, pitch="fast", roll: float = 0.0, gripper:
                settings: dict | None = None) -> np.ndarray:
     """The joints (N x 6) that take the tip through pts (N x 3, m), each pose from the one before, every part
     the settings' gap from the others and the table. pitch: "fast", "least", or degrees (one number, or one
-    for each point: of the two elbow branches that get round, the one whose lap is shorter). Raises
-    Unreachable."""
+    for each point: of the two elbow branches that get round, the one whose run is shorter, three laps from
+    rest for a closed path and one pass for an open one). Raises Unreachable."""
     s = _settings(settings)
     pts = np.ascontiguousarray(pts, float)
     if isinstance(pitch, str):

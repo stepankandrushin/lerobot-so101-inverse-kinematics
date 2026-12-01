@@ -65,7 +65,7 @@ uv run --with 'placo>=0.9.6,<0.9.16' --with 'cmeel-urdfdom>=4,<5' --with 'cmeel-
 - Arm never falls back to the calibration compiled into model.c SO101_DEFAULT_CAL - it is another
   arm's, and the servos' EEPROM would refuse it. Model may, since it moves nothing.
 - The offsets are 0 by default, the URDF as LeRobot takes it; the start pose is the arm's own
-  agents/design.md The arm. Nothing in the library may assume one particular arm's numbers.
+  agents/driver.md The start pose. Nothing in the library may assume one particular arm's numbers.
 - The offsets file is ID.offsets, never a .json: find_calibration takes the one .json in so_follower/
   and a second would stop every Arm() that relies on it.
 - find_port opens every candidate port when there are several and reads the servos' EEPROM: reads
@@ -101,8 +101,8 @@ uv run --with 'placo>=0.9.6,<0.9.16' --with 'cmeel-urdfdom>=4,<5' --with 'cmeel-
 
 ## Docs
 
-- agents/design.md how the model, the IK, the collision check, the local solver and the driver
-  work. Read it before changing src/
+- agents/design.md the model, the IK, the collision check, the local solver; agents/driver.md the
+  driver; agents/fast-runs.md fast runs. Read them before changing src/
 - agents/measurements.md - against LeRobot's solver, float against double, a run on the arm
 - agents/esp32.md the plan for an ESP32 which one, memory and time, the HAL, the bus, commands over
   Wi-Fi, Bluetooth or buttons.

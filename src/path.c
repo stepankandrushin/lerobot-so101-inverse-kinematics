@@ -223,8 +223,9 @@ typedef struct {
     int evals;
 } search_t;
 
-/* The lap at the pitches of c on each elbow branch; 1 if one beats the best so far, which it then is. A lap
- * is timed between two others, as a run of several laps goes round it. */
+/* The lap at the pitches of c on each elbow branch; 1 if one beats the best so far, which it then is. Three
+ * laps are timed in a row and the shortest kept, in practice the middle one, which neither starts nor stops,
+ * as a run of several laps goes round it. */
 static int try_lap(search_t *S, const so101_real c[NC]) {
     int better = 0, n = S->n;
     profile(c, n, S->tp);

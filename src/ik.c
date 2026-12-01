@@ -16,8 +16,9 @@
  * branch +1 and back on -1, or a whole turn on each branch when they reach it at every pitch. so101_ik()
  * walks each loop every pitch_step degrees and more densely where the joints move fast (a step is at
  * most JSTEP degrees of joint space), goes downhill from every local minimum of the allowed poses, and
- * takes the best that passes the full checks; when that one collides, the best sample that does not, and
- * downhill from it with every check. */
+ * takes the best that passes the full checks; when that one fails them, out of its failing stretch each way
+ * in small steps and downhill from there with every check, and the other minima; failing all of these, the
+ * best sample that passes, and downhill from it with every check. */
 #include <string.h>
 #include "so101ik_internal.h"
 
@@ -715,7 +716,7 @@ static so101_real local_cost(const so101_tf F[8], const so101_real Rt[9], const 
 }
 
 /* Levenberg-Marquardt on wp |position error|^2 + wo |orientation error|^2 inside the URDF's limits: a step
- * is kept only if it lowers the cost, else the damping grows tenfold and it is tried again. */
+ * is kept only if it does not raise the cost, else the damping grows tenfold and it is tried again. */
 static so101_real local_steps(so101_real q[SO101_NA], const so101_real T[16], so101_real wp, so101_real wo, int iters, int *taken) {
     so101_real qr[SO101_NJ] = {0}, lo[SO101_NA], hi[SO101_NA];
     for (int j = 0; j < SO101_NA; j++) {
