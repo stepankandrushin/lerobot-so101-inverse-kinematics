@@ -205,8 +205,8 @@ class Model(_Model):
 
 class RobotKinematics:
     """LeRobot's RobotKinematics (lerobot.model.kinematics) for the SO-101, compiled: the same two calls,
-    URDF degrees in and out. The model is the library's (so101_new_calib.urdf), so urdf_path and
-    target_frame_name are taken for the signature's sake; joint_names must be the five arm joints.
+    URDF degrees in and out. The model is the library's (so101_new_calib.urdf), so urdf_path is taken for
+    the signature's sake; target_frame_name must be gripper_frame_link, joint_names the five arm joints.
 
     inverse_kinematics stops when its steps are under 1e-9 rad (at most max_iters of them), and where it
     did not get the position within 1 mm it takes, with fallback, the pose at the arm's pitch from the

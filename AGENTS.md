@@ -106,6 +106,8 @@ uv run --with 'placo>=0.9.6,<0.9.16' --with 'cmeel-urdfdom>=4,<5' --with 'cmeel-
 - agents/measurements.md - against LeRobot's solver, float against double, a run on the arm
 - agents/esp32.md the plan for an ESP32 which one, memory and time, the HAL, the bus, commands over
   Wi-Fi, Bluetooth or buttons.
+- agents/python-api.md agents/c-api.md every call with its arguments, linked from README.md: a new or
+  changed call goes there, and what a C caller must do that Arm does for Python.
 
 ## Editing rules
 

@@ -4,9 +4,10 @@
  * does); the mesh collision check; and the arm itself: Feetech STS servos on a half-duplex bus, moves on a
  * minimum-jerk profile with a stop on stall or overload.
  *
- * C99, no allocation, no file system. Everything that touches the board goes through so101_hal, so the
- * same code runs on a Mac or Linux (src/hal_posix.c) and on a microcontroller. so101_real is double, or
- * float with -DSO101_FLOAT (an ESP32's FPU is single precision only).
+ * C99, no allocation (but the POSIX port's state in src/hal_posix.c), no file system. Everything that
+ * touches the board goes through so101_hal, so the same code runs on a Mac or Linux (src/hal_posix.c)
+ * and on a microcontroller. so101_real is double, or float with -DSO101_FLOAT (an ESP32's FPU is single
+ * precision only).
  *
  * Units: metres, degrees (LeRobot's calibrated degrees: the middle of each joint's calibrated range is
  * 0), the gripper 0 (closed) to 100 (open). Coordinates are the URDF's base frame: x forward, y to the
@@ -145,7 +146,9 @@ int so101_ik_near(so101_model *m, const so101_real xyz[3], const so101_pose *pre
  * position (m) and orientation (rad), at most iters Gauss-Newton steps inside the URDF's limits; it
  * stops when the step is under 1e-9 rad. Returns the steps taken; *err is the tip's distance from the
  * target position (m). With fallback set and a position that the steps did not reach within 1 mm,
- * the pose of fallback (so101_model_stock's, say) at the arm's present pitch is taken, if it has one. */
+ * the pose of fallback (so101_model_stock's, say) at the target's pitch when wo > 0, else at the arm's
+ * present pitch, or failing that its least-loaded pose, is taken (with steps from it when wo > 0) if it
+ * ends closer to the target. */
 int so101_ik_local(so101_real q[SO101_NA], const so101_real T[16], so101_real wp, so101_real wo, int iters,
                 so101_model *fallback, so101_real *err);
 
@@ -178,7 +181,7 @@ int so101_path_poses(so101_model *m, const so101_real (*xyz)[3], int n, const so
 so101_real so101_path_time(const so101_real (*q)[SO101_NJ], int n, int laps, const so101_fast *f, so101_real *t);
 /* That run every f->dt, slowed to speed (1: the limits), its speed along the path smoothed over f->smooth:
  * out[k] the joints at tick k, at[k] (may be NULL) the place along the path as a point index and a
- * fraction. Returns the number of ticks, or -1 if more than cap. */
+ * fraction. Returns the number of ticks, or -1 if more than cap or under 2 points. */
 int so101_path_sample(const so101_real (*q)[SO101_NJ], int n, int laps, const so101_real *t, so101_real speed,
                       const so101_fast *f, so101_real (*out)[SO101_NJ], so101_real *at, int cap);
 /* The pitch along a closed path that makes its lap shortest: the best constant pitch, then a mean and three
@@ -240,7 +243,7 @@ typedef struct {
     uint64_t t0;
     /* settings (defaults in brackets): */
     uint32_t tick_us;            /* between goals (20000) */
-    so101_real lag_max;          /* degrees behind the goal with no progress for 0.3 s: stalled (7) */
+    so101_real lag_max;          /* degrees behind the goal with under 0.5 of progress in 0.3 s: stalled (7) */
     so101_real load_max;         /* % of the servo's torque for 0.3 s: overloaded (45) */
     so101_real sag;              /* degrees per N m of holding torque the goals lead by (3.7; 0 for none) */
     int acceleration, torque_limit;   /* RAM settings written at torque-on (254, 500) */
@@ -302,8 +305,8 @@ int so101_arm_move_to(so101_arm *a, const so101_real xyz[3], const so101_real *p
 int so101_arm_line_to(so101_arm *a, const so101_real xyz[3], so101_real speed);                            /* m/s */
 int so101_arm_move_by(so101_arm *a, const so101_real dxyz[3], so101_real speed);                           /* m/s */
 /* Through n poses (calibrated degrees, all six joints), linearly between them, as o says. The first must be
- * within start_max degrees of the goals, neighbours within 3 of each other (pan to wrist flex), every pose inside
- * the ranges by a degree; nothing else is checked: the caller planned the chain. */
+ * within start_max degrees of the goals, neighbours within 3 of each other, no pose more than a degree outside
+ * the ranges (each pan to wrist flex); nothing else is checked: the caller planned the chain. */
 int so101_arm_follow(so101_arm *a, const so101_real (*q)[SO101_NJ], int n, const so101_follow *o);
 /* Close the gripper at rate percent/s until the jaw has stood still for 0.25 s with its goal past percent
  * beyond it, or the goal is at 0; *at is where it stopped. Short of empty it holds nothing and the goal stays
@@ -316,7 +319,8 @@ int so101_arm_rise(so101_arm *a, so101_real z, so101_real speed);
 int so101_arm_unfold(so101_arm *a);            /* from the start pose to it with the wrist straight up */
 int so101_arm_home(so101_arm *a);              /* from anywhere to the start pose, torque off */
 
-/* src/hal_posix.c: a serial port at 1 Mbaud on macOS or Linux. stop, log and tick are left NULL. */
+/* src/hal_posix.c: a serial port at 1 Mbaud on macOS or Linux. stop, log and tick are left as they were:
+ * zero the so101_hal first. */
 int so101_hal_posix_open(so101_hal *hal, const char *port);
 void so101_hal_posix_close(so101_hal *hal);
 

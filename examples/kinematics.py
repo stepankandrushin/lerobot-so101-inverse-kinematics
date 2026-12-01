@@ -4,7 +4,7 @@ import numpy as np
 
 from so101ik import Model, RobotKinematics, Unreachable
 
-model = Model()                              # zero offsets and the calibrated ranges, or the built-in ones
+model = Model()                              # the arm's calibrated ranges and offsets if found, else built-in ranges
 pose = model.ik(0.20, 0.12, 0.18)            # the tip 20 cm forward, 12 cm left, 18 cm up
 print("least-loaded pose:", pose)
 print("joints (calibrated degrees):", {k: round(v, 1) for k, v in pose.deg.items()})
